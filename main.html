@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Smart Text Analyzer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- 🔴 GOOGLE ADSENSE (ADD YOUR ca-pub ID) -->
+<!--
+<script async
+  src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXX"
+  crossorigin="anonymous"></script>
+-->
+
+<style>
+:root {
+  --bg: #f6f7fb;
+  --card: #ffffff;
+  --text: #222;
+  --accent: #4f46e5;
+  --muted: #666;
+}
+
+body.dark {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --text: #e5e7eb;
+  --muted: #94a3b8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.container {
+  max-width: 900px;
+  margin: auto;
+  padding: 20px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+h1 {
+  font-size: 1.8rem;
+}
+
+button.toggle {
+  background: none;
+  border: 1px solid var(--muted);
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.card {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 20px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+}
+
+textarea {
+  width: 100%;
+  min-height: 200px;
+  padding: 15px;
+  font-size: 16px;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  resize: vertical;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.stat {
+  background: rgba(79,70,229,0.08);
+  padding: 12px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.ad {
+  margin: 30px 0;
+  padding: 15px;
+  text-align: center;
+  background: #e5e7eb;
+  color: #444;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+body.dark .ad {
+  background: #334155;
+}
+
+.feedback ul {
+  padding-left: 20px;
+}
+
+.good li { color: #22c55e; }
+.bad li { color: #ef4444; }
+
+.highlight {
+  background: rgba(239,68,68,0.2);
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>Smart Text Analyzer</h1>
+  <button class="toggle" onclick="toggleMode()">🌙 / ☀️</button>
+</header>
+
+<!-- 🔴 TOP AD -->
+<div class="ad">
+  Ad Space (728×90)
+</div>
+
+<div class="card">
+  <textarea id="textInput" placeholder="Paste or type your text here..."></textarea>
+
+  <div class="stats">
+    <div class="stat">Words: <strong id="words">0</strong></div>
+    <div class="stat">Characters: <strong id="chars">0</strong></div>
+    <div class="stat">Reading Time: <strong id="time">0</strong> min</div>
+    <div class="stat">Readability: <strong id="readability">–</strong></div>
+  </div>
+</div>
+
+<div class="card feedback">
+  <h2>Feedback</h2>
+
+  <h3>What’s good</h3>
+  <ul id="good"></ul>
+
+  <h3>What to improve</h3>
+  <ul id="bad"></ul>
+</div>
+
+<!-- 🔴 BOTTOM AD -->
+<div class="ad">
+  Ad Space (Responsive)
+</div>
+
+</div>
+
+<script>
+const input = document.getElementById("textInput");
+
+input.addEventListener("input", analyze);
+
+function analyze() {
+  const text = input.value.trim();
+  const words = text ? text.split(/\s+/).length : 0;
+  const chars = text.length;
+  const sentences = text.split(/[.!?]/).filter(s => s.trim());
+  const syllables = countSyllables(text);
+
+  document.getElementById("words").textContent = words;
+  document.getElementById("chars").textContent = chars;
+  document.getElementById("time").textContent = Math.max(1, Math.ceil(words / 200));
+
+  const readability = sentences.length && words
+    ? Math.round(206.835 - 1.015 * (words / sentences.length) - 84.6 * (syllables / words))
+    : "–";
+
+  document.getElementById("readability").textContent = readability;
+
+  feedback(text, words, sentences);
+}
+
+function feedback(text, words, sentences) {
+  const good = document.getElementById("good");
+  const bad = document.getElementById("bad");
+  good.innerHTML = bad.innerHTML = "";
+
+  const avgSentence = sentences.length ? words / sentences.length : 0;
+
+  if (words > 100) add(good, "Good length for detailed content.");
+  if (avgSentence < 20) add(good, "Sentences are easy to read.");
+  if (/[A-Z]/.test(text)) add(good, "Proper capitalization detected.");
+
+  if (words < 30 && words > 0) add(bad, "Text is very short.");
+  if (avgSentence > 25) add(bad, "Some sentences may be too long.");
+  if (!/[.!?]/.test(text) && text) add(bad, "Missing punctuation.");
+
+  if (!bad.children.length && text) add(bad, "No major issues found.");
+}
+
+function add(list, msg) {
+  const li = document.createElement("li");
+  li.textContent = msg;
+  list.appendChild(li);
+}
+
+function toggleMode() {
+  document.body.classList.toggle("dark");
+}
+
+function countSyllables(text) {
+  const words = text.toLowerCase().match(/\b[a-z]+\b/g) || [];
+  return words.reduce((total, word) => {
+    word = word.replace(/e$/, "");
+    const syllables = word.match(/[aeiouy]{1,2}/g);
+    return total + (syllables ? syllables.length : 1);
+  }, 0);
+}
+
+/* 🔮 AI FEEDBACK PLACEHOLDER
+You can later connect OpenAI / GPT here using fetch()
+and display advanced feedback safely.
+*/
+</script>
+
+</body>
+</html>
